@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: GuildKeeper Chat
+## Group: GuildKeeper
+## Notes: Chat recording for GuildKeeper: every chat line (or guild and officer chat only), searchable in Options > AddOns > GuildKeeper Chat > Chat Recorder, and the game's own chat and combat logs switched on at every login. Replaces ChatRecorder and brings its history over. Needs GuildKeeper.
+## Author: Blades of Law
+## Version: @project-version@
+## X-Curse-Project-ID: REPLACE_WITH_CURSEFORGE_PROJECT_ID
+## Dependencies: GuildKeeper
+## OptionalDeps: ChatRecorder
+## SavedVariables: GuildKeeperChatDB
+## X-GuildKeeper-Core: 1
+## IconTexture: Interface\Icons\INV_Misc_Note_02
+
+# A GuildKeeper plugin: GuildKeeper (## Dependencies) holds the recorder's code; this folder switches it on and owns
+# its saved file, GuildKeeperChatDB (SavedVariables/GuildKeeper_Chat.lua), so the chat history never grows inside
+# GuildKeeper.lua. ChatRecorder, when still installed, is a stub that loads first so its history can be brought over once.
+Chat.lua
