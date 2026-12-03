@@ -4,7 +4,7 @@
 ## Notes: Chat recording for GuildKeeper: every chat line (or guild and officer chat only), searchable in Options > AddOns > GuildKeeper Chat > Chat Recorder, and the game's own chat and combat logs switched on at every login. Replaces ChatRecorder and brings its history over. Needs GuildKeeper.
 ## Author: Blades of Law
 ## Version: @project-version@
-## X-Curse-Project-ID: REPLACE_WITH_CURSEFORGE_PROJECT_ID
+## X-Curse-Project-ID: 1849467
 ## Dependencies: GuildKeeper
 ## OptionalDeps: ChatRecorder
 ## SavedVariables: GuildKeeperChatDB
