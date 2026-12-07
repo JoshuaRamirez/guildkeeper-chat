@@ -9,8 +9,105 @@ The version is the CurseForge release tag's, never written by hand. Builds befor
 
 ## [Unreleased]
 
+### Changed
+
+- **The Roster bar and the recruiting bar stay still in combat** (the guild lead, 2026-12-06: "the roster bar doesn't
+  need to change during combat"). The Roster bar no longer shows a combat line, grows 14 px or hides its button: a
+  secure attribute driver (`"[combat] nil; macro"`) clears the button's action type for the fight, so a press does
+  nothing and `AfterPress` marks nobody; redraws asked for in combat are held and one is done on `PLAYER_REGEN_ENABLED`.
+  The recruiting bar (`UI/Ticker.lua`) no longer collapses to its verb or hides its totals, reply and step buttons in
+  combat; background redraws wait for the end of combat, a press of its own still redraws. `ROSTERBAR_COMBAT` is gone
+  from every locale.
+
 ### Added
 
+- **Guild chat is recorded by GuildKeeper itself, on by default, with trim options; GuildKeeper Chat is retired**
+  (the guild lead, 2026-12-06: "i want to retire the sep addon, and i want the default to record gchat, but to have
+  trim options"). The recorder (`Chat/Recorder.lua`) has no capability any more: every GuildKeeper records
+  `CHAT_MSG_GUILD`, `_OFFICER`, `_GUILD_ACHIEVEMENT` and `_GUILD_DISCORD`, nothing else (whispers belong to BoL
+  Whispers), into `GuildKeeperChat`, saved in `GuildKeeper.lua`. The Chat page (Options > AddOns > GuildKeeper > Chat,
+  five locales): record guild chat, record officer chat (the game only fires officer chat for ranks that can read it),
+  keep for N days (default 7, 0 = no day limit), at most N lines (default 10,000, 500 to 50,000), the client's chat and
+  combat logs (off unless switched on; at login only ever switched ON, so a member's own `/chatlog` is not undone), and
+  Clear now (two presses within ten seconds). Trims run at login and at `PLAYER_LOGOUT`, never in combat; a cut past a
+  tenth over the limit while recording also waits for the end of combat. The old histories (`GuildKeeperChatDB`,
+  `ChatRecorderDB`) are COPIED once each, guild lines only, merged by time with characters mapped and no line twice,
+  and left exactly as they were (the GoldLedger pattern); the copy is marked in `GuildKeeperChat.adopted`.
+  `GuildKeeper_Chat` and `ChatRecorder` are now stubs that only declare their saved variables and say at login they
+  can be switched off. `_G.ChatRecorder` (the whisper API) is no longer published: the history holds no whispers, and a
+  published API would empty the whisper window. Tests: `Tests/chat.lua` (108) and 15 new mutants, all killed.
+
+- **Kick exceptions by rule: class, level, rank and more, for the whole guild** (the guild lead, 2026-12-06: "i want
+  to be able to setup kick exceptions that are rule based such as class, level, rank, etc as global rules"). A rule is
+  a set of conditions, all of which must hold: `class`, `level` (at least, at most, between), `rank` (a list, or at or
+  above one), `note` (public note contains), `onote` (officer note contains), `online` (last online within N days),
+  `zone`, `altof` (the listed mains, and anyone whose public or officer note names one as a whole word) and `joined`
+  (joined within N days; a join date that is only a floor never counts as recent). Each has a name, a reason, on/off
+  and an end. Profession is not a condition: the guild roster does not carry one on this client. A member matching a
+  rule in force is a kick exception everywhere a name on the list is (`Policy.KickException`): never proposed, never
+  ticked or marked on Remove, never blocked from re-invite (`Departures.ExceptionIndex`); the verdict, the Remove
+  page's Why column and its tooltip name the rule. Set on Roster > Exceptions > **Rules** (a preview says "Spares 14
+  members now" before Save) or `/gk exempt rule add|list|remove|on|off`. Guild-wide through the courier sync, topic
+  `gk.exrules`, trust "trusted": only the Guild Master's and officers' writes are believed, the later stamp wins,
+  a removal is a tombstone. `Roster/ExceptionRules.lua`. Tests: `Tests/exrules.lua` (108) and the courier suite's
+  "exception rules" section (10).
+
+- **Changing the level bands starts the search at the bottom, and you can move where the search is** (the guild lead,
+  2026-12-06: "when i change the level bands it should start at the bottom. i should also be able to move where the
+  cursor is at in the loop"). Any change to what is searched (a band added, deleted, switched on or off, Make bands,
+  Undo, Copy auto layout, the min or max level, custom bands on or off, the search order, a pasted or pushed setup)
+  starts a new sweep at the lowest band and the first class; it used to carry on from its old index in the reshaped
+  list. Detected by a signature of those settings, so every way in counts (`Scheduler.FollowBands`). The Level bands
+  page marks the band the sweep is on with an arrow and says "Next: 30 – 39" in its status line; **Search from here**
+  starts the next search at the one selected band (class by class, on the current class); the recruiting bar's `<` and
+  `>` move one band back or forward without a /who, and its second line names the next search while a candidate holds
+  the button; `/gk from <level>` and `/gk restart`. Moving by hand clears what this sweep visited from the new place on
+  and never resets the learned splits. Tests: `Tests/sweep.lua` (67).
+
+- **Recruiters tell each other who they have whispered, so nobody is pitched twice**: every recruiter's GuildKeeper
+  gets the same scan bands and the same Chat Watch, so the same "LF guild" line or `/who` page reached everyone and
+  each copy, knowing only its own whispers, queued and pitched the same people. Now the moment a cold lead (a `/who`
+  hit or a Chat Watch line) enters your queue, your GuildKeeper claims it on the guild's hidden addon channel, and
+  every other recruiter's copy drops that person from its queue; when two claim at once the lower name keeps them, as
+  with welcomes. The moment before a whisper or invite leaves, a second claim says they were contacted, and everyone
+  else leaves them alone for the recontact window (30 days by default), matched by character id, Name-Realm and bare
+  name like your own ledger. Helpers count as much as officers. Someone logging in later learns the evening's contacts
+  through the guild sync (who, when and by whom; never the message). A reply or an applicant in your queue is yours to
+  answer and is never taken away. Each claim fits one network frame and is said twice, so a lost message settles
+  nothing on its own: on a simulated night with one frame in five lost, 600 people and three recruiters, every person
+  was pitched exactly once. `/gk diag` has a line for it. Saved data gains `peerContacts` in each guild's record,
+  add-only, pruned past the window.
+
+- **People removed from the guild are never recruited again, and people who left wait 90 days, quietly**: GuildKeeper
+  now reads removals and departures from the guild's event log (the person removed, never the officer who removed
+  them), and files a removal the moment a press on Remove Members shows in the roster. Recruiting then leaves those
+  people alone everywhere it could reach them: a `/who` or chat hit is not queued, anyone already queued is taken out,
+  the plan offers no whisper and no invite, the queue window's Inv and Info are off for them, and the client's invite
+  and Guild Finder accept are refused with one plain line naming the way back. Someone removed who whispers or applies
+  is still shown, marked **[KICKED]**, with nothing to press that would ask them back; someone who left and answers is
+  let in, marked **[LEFT]** (the cooldown is about approaching, not answering). No chat warning, no sound, and the watch
+  list is untouched: that stays for people to watch out for. Settings under **History**: **Never recruit people removed
+  from the guild** (on), **Keep removed people out for** (Permanent; up to 365 days), **After someone leaves, wait** (90
+  days; 0 is off). A new page, **Removed & Left**, lists everyone with when and by whom, with **Unblock** on each row and
+  **Keep out** for a name typed by hand; `/gk kicked`, `/gk kicked clear First Last` and `/gk kicked add First Last` do
+  the same from chat. The removals travel to every helper: in every setup string (a helper's empty GuildKeeper learns
+  them on import) and over the guild sync, which now also runs on an install that only recruits (its own messages; only
+  the trusted ranks introduce, change or clear a removal, as for the kick exceptions). `/gk diag` has lines for it: what
+  is kept and in force, what was filed from where, what was kept out where, the sync's rounds, and the event-log read's
+  time among the slowest operations. Saved data gains `kicked` and `quits` in each guild's record, add-only (the schema
+  version stays 37), checked and repaired at load. In every locale. Three new files: a full restart of the game, not
+  `/reload`, is needed (task:guildkeeper-kick-exclusion).
+- **The recruiting queue survives a `/reload` and a new login**: the people waiting in the queue (from `/who`, chat,
+  the Guild Finder and the ones you added, `/gk invite` rows included) come back after a `/reload`, a logout or a
+  quit, in the order they were in and with the row you had chosen still chosen. Each character in each guild has its
+  own saved queue: an alt, or the same character in another guild, never gets someone else's. They come back once the
+  guild roster has arrived, read again under today's rules: anyone who has joined, been invited, been whispered since,
+  answered (their reply comes back as the reply, once) or gone onto the watch list is left out. Two new settings under
+  **Recruiting**, beneath "Save waiting replies": **Keep the queue** (on) and **Keep queue rows for** (24 hours from
+  when someone first came into the queue; all the way left keeps them until you act on them or skip them). Turning
+  it off forgets the saved queue at the next login or logout. `/gk diag` has a line for it: what came back, what was
+  left out and why, and the last save. Saved data gains a `savedQueues` table, add-only (the schema version stays 37, so
+  reinstalling the release before still undoes it); a damaged one is repaired at load and never stops the login. In every locale. Needs `/reload`.
 - **Options grouped by addon, and a Blades of Law About page**: in `Options > AddOns`, each plugin now has an entry of
   its own under its own name, holding the pages of what it switches on, and `GuildKeeper` keeps only its own pages and
   the ones its plugins share. With every plugin loaded: **GuildKeeper** (About, Roster, Interface, Roster Rules, Watch
@@ -87,6 +184,19 @@ The version is the CurseForge release tag's, never written by hand. Builds befor
 
 ### Fixed
 
+- **A whisper the watch list refuses is no longer counted as sent**: the queue window's send reported it sent, wrote
+  a contact to the ledger and added it to the stats although nothing went out (and held the whisper gate shut waiting
+  for a confirmation that never came).
+- **One watch-list warning per person, not one per place**: a listed person found by `/who`, then queued, then refused
+  a whisper printed three red WATCH LIST lines with three raid-warning sounds, which read as three people. Now it is one
+  line and one sound per listed person every ten minutes, wherever they turn up.
+
+- **A pushed Roster, Kicker or Promoter setup no longer upsets a guild member still on Core 0.2.0**: 0.2.0 switched
+  helper mode on for any of them it took (an officer then could not take a helper's results, and a pasted setup was no
+  longer refused), and read a Roster push, which carries no kick, promote or demote lists and no kick exceptions, as
+  empty lists, clearing a helper's lists and exceptions. These three setups are now pushed under names 0.2.0 does not
+  take, so **members on 0.2.0 get no Roster, Kicker or Promoter pushes until they update**. A push from an officer
+  still on 0.2.0 is taken as before, without its lists. The Recruiter and Welcomer setups are pushed as before.
 - **No error when the game hides a chat line or a roster name (Patch 12.0 secret values)**: in an instance, the game can
   hand addons a guild-chat line or a whisper echo they may not read. The welcome's "someone already greeted them" watch
   and the follow-up's echo watch compared such a line and raised an error; they now skip it. A roster name the game hides

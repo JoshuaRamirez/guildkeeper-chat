@@ -1,17 +1,19 @@
 ## Interface: 16001
-## Title: GuildKeeper Chat
+## Title: GuildKeeper Chat (moved into GuildKeeper)
 ## Group: GuildKeeper
-## Notes: Chat recording for GuildKeeper: every chat line (or guild and officer chat only), searchable in Options > AddOns > GuildKeeper Chat > Chat Recorder, and the game's own chat and combat logs switched on at every login. Replaces ChatRecorder and brings its history over. Needs GuildKeeper.
+## Notes: Guild chat recording is now part of GuildKeeper itself (Options > AddOns > GuildKeeper > Chat). This stub only carries your old chat history across to GuildKeeper, once, and can be switched off.
+## Notes-deDE: Die Aufzeichnung des Gildenchats ist jetzt Teil von GuildKeeper selbst (Optionen > AddOns > GuildKeeper > Chat). Dieser Platzhalter bringt nur deinen alten Chatverlauf einmal zu GuildKeeper und kann ausgeschaltet werden.
+## Notes-frFR: L'enregistrement du canal de guilde fait désormais partie de GuildKeeper (Options > AddOns > GuildKeeper > Chat). Ce module ne fait que transmettre une fois votre ancien historique à GuildKeeper et peut être désactivé.
+## Notes-esES: La grabación del chat de hermandad ya forma parte de GuildKeeper (Opciones > AddOns > GuildKeeper > Chat). Este módulo solo lleva tu historial antiguo a GuildKeeper, una vez, y se puede desactivar.
+## Notes-ruRU: Запись чата гильдии теперь входит в сам GuildKeeper (Настройки > Модификации > GuildKeeper > Чат). Эта заглушка лишь один раз переносит вашу старую историю чата в GuildKeeper, и её можно отключить.
 ## Author: Blades of Law
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1849467
-## Dependencies: GuildKeeper
 ## OptionalDeps: ChatRecorder
 ## SavedVariables: GuildKeeperChatDB
-## X-GuildKeeper-Core: 1
 ## IconTexture: Interface\Icons\INV_Misc_Note_02
 
-# A GuildKeeper plugin: GuildKeeper (## Dependencies) holds the recorder's code; this folder switches it on and owns
-# its saved file, GuildKeeperChatDB (SavedVariables/GuildKeeper_Chat.lua), so the chat history never grows inside
-# GuildKeeper.lua. ChatRecorder, when still installed, is a stub that loads first so its history can be brought over once.
-Chat.lua
+# A stub since 2026-12-06: guild chat recording is GuildKeeper's own (GuildKeeper/Chat/Recorder.lua), on by default.
+# This folder only declares GuildKeeperChatDB so the game still loads SavedVariables/GuildKeeper_Chat.lua, and
+# GuildKeeper copies its guild lines into GuildKeeperChat once. Nothing here changes that table.
+Moved.lua

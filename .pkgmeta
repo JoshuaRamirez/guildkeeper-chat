@@ -1,7 +1,8 @@
 # BigWigs packager settings for the GuildKeeper Chat CurseForge project (the version is the release tag's,
-# @project-version@ in the .toc): the GuildKeeper plugin that switches on the chat recorder, written into this repository by
-# Forever/Publish/export.sh from the checked release zip. Its .toc says `## Dependencies: GuildKeeper`;
-# required-dependencies makes CurseForge (and its app) install GuildKeeper with it. The entry is GuildKeeper's project
+# @project-version@ in the .toc): since 0.2.0 (2026-12-06) a stub that only carries the old chat history across to
+# GuildKeeper, which records guild chat itself; written into this repository by Forever/Publish/export.sh from the
+# checked release zip. Its .toc has no dependency (the stub runs alone); required-dependencies still makes CurseForge
+# (and its app) install GuildKeeper with it, so updating this brings the core that records. The entry is GuildKeeper's project
 # slug on CurseForge: export.sh writes the one given (default guildkeeper).
 package-as: GuildKeeper_Chat
 
@@ -10,5 +11,11 @@ required-dependencies:
 
 ignore:
   - .github
+  - RELEASE-NOTES.md
 
 enable-nolib-creation: no
+
+# The per-file changelog on CurseForge: cf-release.sh writes it from the RELEASE file (release-notes.sh --changelog).
+manual-changelog:
+  filename: RELEASE-NOTES.md
+  markup-type: markdown
