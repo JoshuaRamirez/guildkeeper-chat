@@ -1,10 +1,5 @@
-## 0.2.0: chat recording is now built into Blades of Law Core
+## 0.2.1: a plain name in the addon list
 
-### New features
+### Bug fixes
 
-- **Chat recording is now built into Blades of Law Core.** Core records guild and officer chat on every character, on by default, with its own trim options (Options > AddOns > GuildKeeper > Chat). Update Core to 0.3.0 or later.
-- **This is the last version of Blades of Law Chat.** It now only carries your old chat history across to Core, once, says so at login, and can then be switched off. It records nothing.
-
-### Known issues
-
-- **Whispers, trade and system lines are no longer recorded.** The old history keeps them in this addon's own file; Core copies guild lines only. Use Blades of Law Whispers for whispers.
+- **The addon list showed "GuildKeeper Chat (moved into GuildKeeper)".** The leftover words made it look like a broken or duplicate addon. Now it is listed as GuildKeeper Chat; its description still says it only carries your old chat history across to Core and can be switched off.

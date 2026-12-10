@@ -9,8 +9,101 @@ The version is the CurseForge release tag's, never written by hand. Builds befor
 
 ## [Unreleased]
 
+### Fixed
+
+- **"script ran too long" from the courier's scan, and no sync work in combat or PvP** (the guild lead, 2026-12-08
+  20:49, in PvP: `Core/Share.lua:187: script ran too long`, from `Courier.Scan` -> `ValueHash` -> `Share.Checksum`;
+  then "while i was pvping"). His saved file held 30,747 shared contacts (`gk.contacts`), and every scan encoded and
+  hashed all of them in one frame (about 125 ms on the Mac, more in the client). Now: every scan, round and follow-up
+  hello is a job of `Sync.NewRunner`, a coroutine resumed once a frame that gives way (`Courier` `o.breathe`) after 5 ms
+  or 250 records (`Sync.SLICE_MS`, `Sync.SLICE_UNITS`); the digest a hello needs is built a bucket at a time, and built
+  again if a write lands while it gave way. A scan that gives way leaves to the next scan any key a guildmate's record
+  changed meanwhile (`c.scanning`), so an older snapshot never overwrites it or takes it for a removal. An unchanged
+  value's hash comes from a per-session cache (`c.encoded`, `c.hashed`): a scan of unchanged data hashes nothing.
+  `Share.Checksum` is the same Adler-32, three times faster (eight bytes a call, the remainder once per 5,552 bytes;
+  `Share.ChecksumPlain` is the definition the suite checks it against). **None of it runs while `Sync.Busy`**: in
+  combat (`InCombatLockdown`) or inside a battleground or an arena (`IsInInstance`, new binding). Jobs wait,
+  guildmates' courier messages are held (up to 400) and taken in order after, and the transport holds hellos and
+  catch-up pages (`Net.Hold`, priority HELLO and BULK; the urgent and the immediate still go). It goes on at
+  `PLAYER_REGEN_ENABLED`, on leaving the instance, or at the next look (3 s). `/gk diag`'s sync status carries the
+  slices. Suite `Tests/courier-slices.lua` (35 checks; `GK_LIVE_SV=<copy>` also scans the contacts of a copy of his
+  file: 30,831 over 168 frames).
+
+### Added
+
+- **A letter or a whisper asking not to be kicked now adds the kick exception by itself** (the guild lead,
+  2026-12-08, after two letters: "did this work in my addon are they added to an exclusion ... can u make sure
+  everyone is on the exception list"). When a player's letter (GuildKeeper GM) or a whisper to you asks not to be
+  kicked and says why (vacation, holiday, away, hospital, surgery, deployed, a work trip, out of town, no internet,
+  won't be online, back on a date), every guild member it covers gets a timed kick exception in the in-game list,
+  shared with officers like one added by hand: the sender, and anyone it names by full name ("Aldric Stone is my
+  brother"); a letter asking only for someone else ("don't kick him") leaves the writer out. It lasts until a week
+  after the return it states ("back on Dec 20", "12/20", "until Friday", "for about a week"), else 14 days, or 30
+  when it says hospital or surgery. It never shortens one already there: a permanent line, or one that already lasts
+  as long, on the hand-kept file or in game, is left alone. The reason says where it came from and the person's
+  words. Chat says it once per request ("Kick exception from a letter by Mira Vale: Aldric Stone until
+  2027-01-07."), never again on a later look at the mailbox or a reload. A joke does not count ("Don't kick me! I
+  brought hot dogs": an ask with no absence), and guild chat is never read for this. Setting: Options > AddOns >
+  GuildKeeper > Roster, "Exempt on request", on by default. **The trade-off:** reading a letter's
+  words marks an unread letter as read, so GuildKeeper GM reads them only from letters you have already opened; an
+  unread letter acts once you open it. A player's letter now keeps its words (at most 1,000 bytes, cleaned), and
+  `/gk gold letters <word>` finds a word in them. Five locales. Suite `Tests/leave.lua`.
+- **A "what's new" window after each update** (the guild lead, 2026-12-08, with a picture of a "New in ..." window: "i like
+  this for my addons"). A dark panel with a gold title bar reading "New in <addon> <version>", a red close X, gold
+  section headings, lines with their key words in gold, a small framed picture where the addon ships one
+  (`Media/WhatsNewSync.tga`, the Sync page as the simulator draws it) and a red Got it. Shown once per version PER
+  ACCOUNT (`GuildKeeperDB.whatsNew`, add-only, no schema bump): a first install records quietly, an upgrade shows it,
+  Got it or the X records it. Never in combat: the login check (6 s after login) waits for `PLAYER_REGEN_ENABLED`,
+  and a window a fight interrupts is put back and shown after it, not counted as seen. Several addons with new notes
+  are queued, one window at a time with "1 of N". `/gk new [addon]` reopens. One implementation, `Core/WhatsNew.lua`
+  (rules) and `UI/WhatsNewFrame.lua` (window), dressed under MelloUI by `UI/MelloSkin.lua`; any addon feeds it
+  through `GuildKeeper.WhatsNew.Register(key, spec)` (README, "What's new window"). GuildKeeper's and its four plugins'
+  notes for their current releases are `Data/ReleaseNotes.lua`, five locales. Suite `Tests/whatsnew.lua`, 18 mutants,
+  the simulator walks the window for every installed addon in every language and under MelloUI.
+
 ### Changed
 
+- **The kick exceptions say until when.** `/gk exceptions` and the Exceptions tab show the day each one ends
+  ("until 2026-12-23, 14d left"; the tab's column is now Until, its tooltip has the time left and who added it on
+  which day), the hand-kept file's lines with an end included.
+
+### Fixed
+
+- **A kick macro armed before someone became a kick exception still held their name.** `/gk arm kick` loads the
+  removals into the GKeeper Kick macro; an exception that arrived while it was armed (a letter, a whisper, an
+  officer's change, a rule switched on) did not take the person out, and a later batch of the same run did not ask
+  again. Now the run asks again for every batch, and an exception arriving while the macro is loaded rewrites it
+  without them and says so in chat; in combat, where a macro cannot be changed, chat says not to press it and it is
+  rewritten when combat ends.
+
+- **Trim options on everything GuildKeeper saves, and a Data page** (the guild lead, 2026-12-06: "i want trim options
+  on all the data to be responsible for the other officers"). `Data/Trim.lua` lists every store with a size readout;
+  four are trimmed by limits in `GuildKeeperDB.trim` (new, add-only): contacts by age (`contactsDays` 90, never inside
+  `ledger.recontactDays` + 1, never a closed door: joined, declined, guilded or a waiting reply, which are shed to
+  markers instead), members who left by age and count (`departedDays` 365, `departedMax` 1,500; current members never),
+  Info and flyers sent (`infoDays` 180, still never past a year), and guild chat (the Chat page's own `days` and
+  `cap`). Seven are named exempt with the reason: kicks and quits (already bounded, synced), kick exceptions, the watch
+  list, current members, the courier's copies (removals kept 60 days), search learning, and the guild lead's gold, bank
+  and guild records (already capped). Trims run 30 s after login in steps of 400 removals, at logout in one go, never
+  in combat (a step waits); "Trim now" on the page. A guild lead's limits arrive by the courier's settings feature
+  `gk.trim` or a setup string's `trim` section and are kept in `GuildKeeperDB.trimPushed` as ceilings
+  (`Trim.Effective` = the lower of own and pushed, 0 = none); the Chat page's trim obeys them too. New page
+  `UI/DataFrame.lua`, five locales; suite `Tests/trim.lua` (76 checks); the UI audit walks the page.
+
+### Changed
+
+- **Roster Rules uses the whole page** (the guild lead, 2026-12-08: "this waste of space is silly"). The ladder was six
+  fixed rows with the bottom half of the page empty under it; it now runs down to the help text and buttons at the
+  page's foot, as the Watch List and Templates lists do, and scrolls only when the ladder does not fit. Each rule's
+  condition has the row's full width beside its name and wraps onto more lines instead of ending in "...". A rank no
+  rule touches is a short row, its note small and grey beside the rank's name; its + stays. `UI/RulesFrame.lua`.
+- **The guild master's settings go to officers without ticking each Push box** (the guild lead, 2026-12-06: "did the
+  thing get setup to transfer my settings automatically?"). On the guild master's own copy every Push box is on until
+  unticked; every other rank still pushes only what it ticks. The first round after the update prints "Your settings
+  now go to officers automatically: /gk sync to choose." Each guildmate who takes a push acknowledges it, and the
+  pusher's Sync page says when the push went out and who took it, or that it is too large to send (the recruiter's
+  default message pools are). A push relayed by an officer is still held until the guild master is online. Five
+  locales.
 - **The Roster bar and the recruiting bar stay still in combat** (the guild lead, 2026-12-06: "the roster bar doesn't
   need to change during combat"). The Roster bar no longer shows a combat line, grows 14 px or hides its button: a
   secure attribute driver (`"[combat] nil; macro"`) clears the button's action type for the fight, so a press does
@@ -219,6 +312,15 @@ The version is the CurseForge release tag's, never written by hand. Builds befor
   will seem to skip that number.
 
 ## [3.1.0] - not yet released
+
+**What you do.** Your own game already has every GuildKeeper folder linked, so after an update a `/reload` is enough.
+A helper who installs a plugin for the first time restarts the game fully (a new folder is only found at start-up) and
+ticks it in the AddOns list. **Giving a helper their part:** they install GuildKeeper and one plugin (Recruiter for
+recruiting; Kicker for removing; Promoter for promoting and demoting). You open `/gk share`, press the button for their
+job (**Recruiter setup**, **Kicker setup**, **Promoter setup**, or **Roster setup** for both), copy the string and send
+it on Discord (it is too long for a whisper). They open `/gk share`, paste it and press **Import**. When they have done
+some work, they press **My results** and send you that string; you paste it on your own Helpers page and press
+**Import**, and your ledger takes in everyone they contacted, removed, promoted or demoted.
 
 ### Changed
 

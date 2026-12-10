@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Title: GuildKeeper Chat (moved into GuildKeeper)
+## Title: GuildKeeper Chat
 ## Group: GuildKeeper
 ## Notes: Guild chat recording is now part of GuildKeeper itself (Options > AddOns > GuildKeeper > Chat). This stub only carries your old chat history across to GuildKeeper, once, and can be switched off.
 ## Notes-deDE: Die Aufzeichnung des Gildenchats ist jetzt Teil von GuildKeeper selbst (Optionen > AddOns > GuildKeeper > Chat). Dieser Platzhalter bringt nur deinen alten Chatverlauf einmal zu GuildKeeper und kann ausgeschaltet werden.
