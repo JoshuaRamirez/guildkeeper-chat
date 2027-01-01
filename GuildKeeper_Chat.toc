@@ -13,7 +13,7 @@
 ## SavedVariables: GuildKeeperChatDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_02
 
-# A stub since 2026-12-06: guild chat recording is GuildKeeper's own (GuildKeeper/Chat/Recorder.lua), on by default.
+# A stub: guild chat recording is GuildKeeper's own (GuildKeeper/Chat/Recorder.lua), on by default.
 # This folder only declares GuildKeeperChatDB so the game still loads SavedVariables/GuildKeeper_Chat.lua, and
 # GuildKeeper copies its guild lines into GuildKeeperChat once. Nothing here changes that table.
 Moved.lua

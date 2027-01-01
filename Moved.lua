@@ -1,10 +1,10 @@
--- Moved.lua -- GuildKeeper_Chat moved into GuildKeeper (2026-12-06): guild chat recording is GuildKeeper's own, on by default.
+-- Moved.lua -- GuildKeeper_Chat moved into GuildKeeper: guild chat recording is GuildKeeper's own, on by default.
 --
 -- WHY A STUB AND NOT NOTHING. The game keeps saved data in a file named after the addon's folder
 -- (WTF/.../SavedVariables/GuildKeeper_Chat.lua), and loads it only for an addon of that name that declares it. This stub
 -- declares GuildKeeperChatDB and does nothing else with it, so GuildKeeper can copy the guild lines of the old history into its
 -- own (GuildKeeperChat, GuildKeeper/Chat/Recorder.lua CR.AdoptAll), once. The table is never changed here or there:
--- the rest of the old history (whispers, trade, system lines) stays in this file for the Mac archive to read.
+-- the rest of the old history (whispers, trade, system lines) stays in this file, untouched.
 -- It registers no commands and records nothing.
 
 local ADDON = ...

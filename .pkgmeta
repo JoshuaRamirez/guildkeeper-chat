@@ -1,5 +1,5 @@
 # BigWigs packager settings for the GuildKeeper Chat CurseForge project (the version is the release tag's,
-# @project-version@ in the .toc): since 0.2.0 (2026-12-06) a stub that only carries the old chat history across to
+# @project-version@ in the .toc): since 0.2.0 a stub that only carries the old chat history across to
 # GuildKeeper, which records guild chat itself; written into this repository by Forever/Publish/export.sh from the
 # checked release zip. Its .toc has no dependency (the stub runs alone); required-dependencies still makes CurseForge
 # (and its app) install GuildKeeper with it, so updating this brings the core that records. The entry is GuildKeeper's project

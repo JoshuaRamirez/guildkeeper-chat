@@ -1,5 +1,5 @@
-## 0.2.1: a plain name in the addon list
+## 0.2.2: the same addon, with its notes put in order
 
-### Bug fixes
+### Changes
 
-- **The addon list showed "GuildKeeper Chat (moved into GuildKeeper)".** The leftover words made it look like a broken or duplicate addon. Now it is listed as GuildKeeper Chat; its description still says it only carries your old chat history across to Core and can be switched off.
+- **The changelog and the comments in the files were revised.** In the game, nothing changes since 0.2.1.
